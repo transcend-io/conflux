@@ -276,7 +276,13 @@ export class ZipTransformer {
     const { header } = zipObject;
 
     // Set the date, with fallback to current date
-    const date = new Date(entry.lastModified ?? Date.now());
+    let date = new Date(entry.lastModified ?? Date.now());
+    // The DOS date stores the local year as a 7-bit offset from 1980.
+    if (date.getFullYear() < 1980) {
+      date = new Date(1980, 0, 1);
+    } else if (date.getFullYear() > 2107) {
+      date = new Date(2107, 11, 31, 23, 59, 58);
+    }
 
     // The File header DataView
     const hdv = new DataView(header.buffer);
