@@ -146,3 +146,26 @@ it('Writing - All in one big test', async () => {
     'small archives have no Zip64 end of central directory locator',
   );
 });
+
+it('clamps timestamps to the local DOS date range without wrapping', async () => {
+  const { readable, writable } = new Writer();
+  const archive = new Response(readable).blob();
+  const writer = writable.getWriter();
+  const first = +new Date(1980, 0, 1);
+  const last = +new Date(2107, 11, 31, 23, 59, 58);
+
+  for (const lastModified of [0, first - 1, first, last, last + 2000]) {
+    await writer.write({
+      name: String(lastModified),
+      directory: true,
+      lastModified,
+    });
+  }
+  await writer.close();
+
+  const dates: number[] = [];
+  for await (const entry of Reader(await archive)) {
+    dates.push(entry.lastModified);
+  }
+  assert.deepEqual(dates, [first, first, first, last, last]);
+});
